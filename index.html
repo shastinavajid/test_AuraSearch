@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Aura Search &amp; AuraBot AI</title>
+  <style>
+    :root {
+      --bg-deep: #060b14;
+      --bg-surface: rgba(14, 23, 38, 0.84);
+      --bg-card: rgba(17, 28, 46, 0.9);
+      --border: rgba(110, 231, 183, 0.26);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --link: #5eead4;
+      --link-hover: #c084fc;
+      --aurora-green: #34d399;
+      --aurora-cyan: #22d3ee;
+      --aurora-purple: #a855f7;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Animated Northern Lights Ambient Backdrop */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+      background: radial-gradient(ellipse at top, #0b192c 0%, #060b14 72%);
+    }
+
+    .aurora-ribbon {
+      position: absolute;
+      top: -25%;
+      left: -15%;
+      width: 130%;
+      height: 75%;
+      background: linear-gradient(
+        115deg,
+        rgba(52, 211, 153, 0.24) 0%,
+        rgba(34, 211, 238, 0.19) 35%,
+        rgba(168, 85, 247, 0.22) 70%,
+        rgba(16, 185, 129, 0.14) 100%
+      );
+      filter: blur(65px);
+      border-radius: 50%;
+      animation: auroraDrift 14s ease-in-out infinite alternate;
+    }
+
+    .aurora-ribbon.second {
+      top: -15%;
+      left: 10%;
+      background: linear-gradient(
+        245deg,
+        rgba(139, 92, 246, 0.2) 0%,
+        rgba(45, 212, 191, 0.22) 50%,
+        rgba(56, 189, 248, 0.16) 100%
+      );
+      animation-duration: 19s;
+      animation-direction: alternate-reverse;
+    }
+
+    @keyframes auroraDrift {
+      0% { transform: translateY(0px) translateX(-20px) scale(1); opacity: 0.78; }
+      50% { transform: translateY(18px) translateX(25px) scale(1.05); opacity: 1; }
+      100% { transform: translateY(-10px) translateX(-15px) scale(0.98); opacity: 0.82; }
+    }
+
+    /* =========================================================
+       PRE-LOGIN GATE SCREEN
+       ========================================================= */
+    .login-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 9, 18, 0.92);
+      backdrop-filter: blur(18px);
+    }
+    .login-gate.hidden { display: none; }
+
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 36px rgba(52, 211, 153, 0.15);
+    }
+
+    .login-title {
+      font-size: 28px;
+      font-weight: 800;
+      margin: 0 0 6px;
+      background: linear-gradient(120deg, #6ee7b7, #38bdf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .login-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 20px;
+      line-height: 1.5;
+    }
+
+    .field-group { margin-bottom: 14px; }
+    .field-group label {
+      display: block;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .field-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: #060b14;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+    }
+    .field-group input:focus { border-color: var(--aurora-cyan); }
+
+    .login-error {
+      color: #fda4af;
+      font-size: 12.5px;
+      min-height: 18px;
+      margin-bottom: 10px;
+    }
+
+    .app-shell { display: none; }
+    .app-shell.unlocked { display: block; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      font-size: 13px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(10px);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-tag {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .user-pill {
+      color: #6ee7b7;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .config-bar {
+      display: none;
+      background: rgba(11, 18, 32, 0.95);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 13px;
+      backdrop-filter: blur(12px);
+    }
+    .config-bar.open { display: flex; }
+    .config-bar input {
+      padding: 8px 12px;
+      background: #090f1c;
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      min-width: 215px;
+      font-size: 13px;
+      outline: none;
+    }
+    .config-bar input:focus { border-color: var(--aurora-cyan); }
+
+    .btn {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 13px;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover {
+      border-color: var(--aurora-cyan);
+      background: rgba(30, 41, 59, 0.98);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #34d399, #22d3ee, #a855f7);
+      border: none;
+      color: #041019;
+      font-weight: 700;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+
+    .btn-mini {
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+    }
+    .btn-mini:hover {
+      background: rgba(168, 85, 247, 0.22);
+      border-color: #c084fc;
+      color: #f3e8ff;
+    }
+
+    /* Hero Section */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 66vh;
+      padding: 24px 20px;
+    }
+
+    .logo-wrap {
+      text-align: center;
+      margin-bottom: 24px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .logo {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      background: linear-gradient(120deg, #6ee7b7 0%, #38bdf8 45%, #c084fc 85%, #34d399 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmerText 8s linear infinite;
+    }
+
+    @keyframes shimmerText {
+      to { background-position: 200% center; }
+    }
+
+    .tagline {
+      font-size: 12px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-top: 5px;
+    }
+
+    /* Glowing Aurora Search Bar */
+    .search-wrap {
+      display: flex;
+      width: 100%;
+      max-width: 650px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 6px 8px 6px 20px;
+      align-items: center;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+      gap: 6px;
+    }
+    .search-wrap:hover, .search-wrap:focus-within {
+      border-color: var(--aurora-cyan);
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.22), 0 0 42px rgba(168, 85, 247, 0.14);
+    }
+    .search-wrap input {
+      flex: 1;
+      background: transparent;
+      color: var(--text-main);
+      border: none;
+      outline: none;
+      font-size: 16px;
+      padding: 7px 8px;
+      min-width: 0;
+    }
+    .search-wrap input::placeholder { color: #64748b; }
+    .search-wrap .search-submit {
+      background: linear-gradient(135deg, #34d399, #22d3ee, #a855f7);
+      color: #05111a;
+      font-weight: 700;
+      border: none;
+      border-radius: 20px;
+      padding: 10px 18px;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .search-wrap .img-search-btn {
+      background: rgba(34, 211, 238, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.38);
+      color: #a5f3fc;
+      font-weight: 600;
+      border-radius: 20px;
+      padding: 9px 13px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .search-wrap .bot-direct-btn {
+      background: rgba(168, 85, 247, 0.18);
+      border: 1px solid rgba(192, 132, 252, 0.4);
+      color: #e9d5ff;
+      font-weight: 600;
+      border-radius: 20px;
+      padding: 9px 13px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .chips {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    .chip {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 7px 15px;
+      font-size: 13px;
+      color: #cbd5e1;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    .chip:hover {
+      border-color: var(--aurora-green);
+      color: #ffffff;
+    }
+
+    /* Compact Header + Tabs once searching */
+    .searched .hero {
+      min-height: auto;
+      flex-direction: row;
+      justify-content: flex-start;
+      padding: 14px 24px;
+      gap: 24px;
+    }
+    .searched .logo-wrap { margin: 0; text-align: left; }
+    .searched .logo { font-size: 26px; }
+    .searched .tagline, .searched .chips { display: none; }
+
+    .tabs {
+      display: none;
+      gap: 22px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 14px;
+      overflow-x: auto;
+    }
+    .searched .tabs { display: flex; }
+    .tab {
+      padding: 10px 4px;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+    .tab:hover { color: var(--text-main); }
+    .tab.active {
+      color: var(--aurora-cyan);
+      border-bottom-color: var(--aurora-cyan);
+      font-weight: 600;
+    }
+
+    .main-results {
+      display: none;
+      max-width: 880px;
+      margin: 20px auto 95px;
+      padding: 0 20px;
+    }
+    .searched .main-results { display: block; }
+
+    .status { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+
+    /* TOP AURABOT AI SEARCH RESULT CARD */
+    .aurabot-top-card {
+      display: none;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(15, 23, 42, 0.92) 45%, rgba(168, 85, 247, 0.16));
+      border: 1px solid rgba(110, 231, 183, 0.42);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      backdrop-filter: blur(14px);
+    }
+    .aurabot-top-card.visible { display: block; }
+
+    .aurabot-top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .aurabot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #04131c;
+      background: linear-gradient(135deg, #34d399, #22d3ee, #c084fc);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .aurabot-top-reply {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: #f1f5f9;
+      margin: 0 0 14px;
+      white-space: pre-line;
+    }
+
+    .aurabot-top-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Image Results Bar / Grid */
+    .section-heading {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      margin: 24px 0 12px;
+      color: #e2e8f0;
+    }
+
+    .image-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .image-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .image-card:hover {
+      border-color: var(--aurora-cyan);
+      transform: translateY(-2px);
+    }
+    .image-card img {
+      width: 100%;
+      height: 122px;
+      object-fit: cover;
+      background: #090f1c;
+    }
+    .image-caption {
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .image-card a {
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+
+    /* YouTube & Web Cards */
+    .video-card {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 18px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border-subtle);
+      align-items: flex-start;
+    }
+    .video-thumb {
+      width: 172px;
+      height: 96px;
+      object-fit: cover;
+      border-radius: 8px;
+      flex-shrink: 0;
+      background: #0f172a;
+    }
+    .video-title {
+      font-size: 17px;
+      color: var(--link);
+      text-decoration: none;
+      display: inline-block;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .video-meta { font-size: 12px; color: #38bdf8; margin-bottom: 5px; }
+    .video-desc { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+
+    .result-item {
+      margin-bottom: 18px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.48);
+      border: 1px solid var(--border-subtle);
+    }
+    .result-url { font-size: 12px; color: #64748b; margin-bottom: 4px; word-break: break-all; }
+    .result-title {
+      font-size: 18px;
+      color: var(--link);
+      text-decoration: none;
+      display: inline-block;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .result-title:hover { color: var(--link-hover); text-decoration: underline; }
+    .result-snippet { font-size: 14px; color: #cbd5e1; line-height: 1.55; }
+
+    /* AURABOT AI FLOATING LAUNCHER & DRAWER */
+    .aurabot-fab {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(110, 231, 183, 0.45);
+      background: linear-gradient(135deg, rgba(13, 25, 42, 0.95), rgba(30, 27, 75, 0.95));
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(52, 211, 153, 0.28);
+    }
+
+    .aurabot-drawer {
+      position: fixed;
+      right: 22px;
+      bottom: 78px;
+      width: 400px;
+      max-width: calc(100vw - 32px);
+      height: 540px;
+      max-height: calc(100vh - 110px);
+      z-index: 950;
+      display: none;
+      flex-direction: column;
+      border-radius: 18px;
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      background: rgba(9, 15, 28, 0.97);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+    }
+    .aurabot-drawer.open { display: flex; }
+
+    .bot-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      background: linear-gradient(120deg, rgba(16, 185, 129, 0.2), rgba(56, 189, 248, 0.16), rgba(168, 85, 247, 0.22));
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .bot-title-group { display: flex; align-items: center; gap: 10px; }
+    .bot-name { font-weight: 700; font-size: 15px; color: #f8fafc; }
+    .bot-sub { font-size: 11px; color: #6ee7b7; }
+
+    .bot-userbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: rgba(15, 23, 42, 0.75);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .bot-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: rgba(20, 33, 56, 0.92);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      color: #e2e8f0;
+      border-bottom-left-radius: 4px;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #04131c;
+      font-weight: 500;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bot-input-row {
+      display: flex;
+      gap: 8px;
+      padding: 11px 12px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(11, 18, 32, 0.95);
+    }
+    .bot-input-row input {
+      flex: 1;
+      background: #060b14;
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 9px 14px;
+      color: var(--text-main);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .bot-input-row button {
+      background: linear-gradient(135deg, #34d399, #22d3ee, #a855f7);
+      color: #041019;
+      font-weight: 700;
+      border: none;
+      border-radius: 20px;
+      padding: 0 16px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    @media (max-width: 640px) {
+      .logo { font-size: 42px; }
+      .video-card { flex-direction: column; }
+      .video-thumb { width: 100%; height: auto; }
+      .searched .hero { flex-direction: column; align-items: stretch; }
+      .search-wrap { flex-wrap: wrap; border-radius: 20px; padding: 10px; }
+      .aurabot-drawer { right: 12px; bottom: 72px; width: calc(100vw - 24px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora-bg">
+    <div class="aurora-ribbon"></div>
+    <div class="aurora-ribbon second"></div>
+  </div>
+
+  <!-- =========================================================
+       STEP 1: LOGIN SCREEN (USERNAME + GOOGLE API KEY)
+       ========================================================= -->
+  <section class="login-gate" id="loginGate" aria-label="Aura Search Sign In">
+    <form class="login-card" onsubmit="handleLogin(event)">
+      <div class="login-title">Aura Search</div>
+      <p class="login-sub">
+        Enter your <strong>Username</strong> for AuraBot AI and your <strong>Google API Key</strong> to power AI answers, search results, and image bars.
+      </p>
+
+      <div class="field-group">
+        <label for="loginUsername">Username (for AuraBot AI)</label>
+        <input id="loginUsername" type="text" maxlength="30" placeholder="e.g., Alex" required />
+      </div>
+
+      <div class="field-group">
+        <label for="loginApiKey">Google API Key</label>
+        <input id="loginApiKey" type="password" maxlength="160" placeholder="AIza..." required />
+      </div>
+
+      <div class="field-group">
+        <label for="loginCx">Google Programmable Search Engine ID (cx) — optional for Web/Image API</label>
+        <input id="loginCx" type="text" maxlength="120" placeholder="Optional cx ID" />
+      </div>
+
+      <div class="login-error" id="loginError"></div>
+      <button class="btn btn-primary" type="submit" style="width:100%;padding:11px;font-size:14px">
+        Enter Aura Search
+      </button>
+    </form>
+  </section>
+
+  <!-- =========================================================
+       STEP 2: MAIN AURA SEARCH + AURABOT AI APPLICATION
+       ========================================================= -->
+  <div class="app-shell" id="appShell">
+    <div class="topbar">
+      <div class="brand-tag">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="auroraGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#34d399" />
+              <stop offset="50%" stop-color="#22d3ee" />
+              <stop offset="100%" stop-color="#a855f7" />
+            </linearGradient>
+          </defs>
+          <path d="M3 16C6 10 9 14 12 8C15 2 18 11 21 6" stroke="url(#auroraGrad)" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M3 20C7 15 10 18 13 13C16 8 18 15 21 11" stroke="url(#auroraGrad)" stroke-width="1.8" stroke-linecap="round" opacity="0.75" />
+        </svg>
+        <span>Aura Search</span>
+        <span class="user-pill" id="topbarUserBadge">User: Student</span>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn btn-primary" type="button" onclick="toggleBot(true)">AuraBot AI</button>
+        <button class="btn" type="button" onclick="toggleConfig()">API Settings</button>
+        <button class="btn" type="button" onclick="logoutToGate()">Switch User / Key</button>
+      </div>
+    </div>
+
+    <div class="config-bar" id="configBar">
+      <input id="cfgUsernameInput" type="text" maxlength="30" placeholder="Username (AuraBot AI)" />
+      <input id="cfgApiKeyInput" type="password" maxlength="160" placeholder="Google API Key" />
+      <input id="cfgCxInput" type="text" maxlength="120" placeholder="Google CSE ID (cx) — optional" />
+      <button class="btn btn-primary" type="button" onclick="saveConfigFromBar()">Update</button>
+      <span id="cfgStatus" style="color:#94a3b8"></span>
+    </div>
+
+    <div class="hero">
+      <div class="logo-wrap" onclick="goHome()" role="button" tabindex="0" aria-label="Aura Search Home">
+        <div class="logo">Aura Search</div>
+        <div class="tagline">Explore Beneath the Northern Lights</div>
+      </div>
+
+      <div class="search-wrap">
+        <input id="queryInput" type="text" maxlength="200" placeholder="Search topics, images, YouTube, or ask AuraBot AI..." autofocus />
+        <button class="img-search-btn" type="button" onclick="searchImagesOnly()">Images</button>
+        <button class="bot-direct-btn" type="button" onclick="askBotDirectlyFromBar()">Ask AuraBot</button>
+        <button class="search-submit" type="button" onclick="runSearch('all')">Search</button>
+      </div>
+
+      <div class="chips">
+        <button class="chip" type="button" onclick="quickSearch('Northern lights')">Northern lights</button>
+        <button class="chip" type="button" onclick="quickSearch('Solar system')">Solar system</button>
+        <button class="chip" type="button" onclick="runImagesQuery('Aurora borealis')">Aurora images</button>
+        <button class="chip" type="button" onclick="askAuraBotFromChip('I need encouragement with my studies today')">Talk to AuraBot AI</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="all" onclick="switchTab('all')">All</div>
+      <div class="tab" data-tab="aurabot" onclick="switchTab('aurabot')">AuraBot AI</div>
+      <div class="tab" data-tab="images" onclick="switchTab('images')">Images</div>
+      <div class="tab" data-tab="web" onclick="switchTab('web')">Web</div>
+      <div class="tab" data-tab="videos" onclick="switchTab('videos')">YouTube Videos</div>
+    </div>
+
+    <div class="main-results">
+      <div class="status" id="statusText"></div>
+
+      <!-- TOP AURABOT AI SEARCH INSIGHT -->
+      <section class="aurabot-top-card" id="auraBotTopCard" aria-label="AuraBot AI Search Insight">
+        <div class="aurabot-top-header">
+          <span class="aurabot-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 16C6 10 9 14 12 8C15 2 18 11 21 6" stroke="#04131c" stroke-width="2.6" stroke-linecap="round" />
+            </svg>
+            AuraBot AI Top Result
+          </span>
+          <span id="auraBotModeBadge" style="font-size:11.5px;color:#6ee7b7">Connected via Google API Key</span>
+        </div>
+        <p class="aurabot-top-reply" id="auraBotTopReply">Thinking...</p>
+        <div class="aurabot-top-actions">
+          <button class="btn btn-primary" type="button" onclick="continueQueryInDrawer()">Chat with AuraBot AI</button>
+          <button class="btn" type="button" onclick="refreshTopBotInsight()">Refresh AI Result</button>
+        </div>
+      </section>
+
+      <!-- IMAGE RESULTS BAR / GRID -->
+      <div id="imagesSection">
+        <div class="section-heading">Image Results</div>
+        <div class="image-strip" id="imageStrip"></div>
+      </div>
+
+      <!-- WEB & REFERENCE RESULTS -->
+      <div id="webSection"></div>
+
+      <!-- YOUTUBE RESULTS -->
+      <div id="videosSection"></div>
+    </div>
+
+    <!-- Floating AuraBot AI Launcher -->
+    <button class="aurabot-fab" type="button" onclick="toggleBot()" aria-label="Open AuraBot AI">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M3 16C6 10 9 14 12 8C15 2 18 11 21 6" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M3 20C7 15 10 18 13 13C16 8 18 15 21 11" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+      <span id="fabUserLabel">AuraBot AI</span>
+    </button>
+
+    <!-- AuraBot AI Counselling Chat Drawer -->
+    <aside class="aurabot-drawer" id="auraBotDrawer" aria-label="AuraBot AI Assistant">
+      <div class="bot-header">
+        <div class="bot-title-group">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 16C6 10 9 14 12 8C15 2 18 11 21 6" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M3 20C7 15 10 18 13 13C16 8 18 15 21 11" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <div>
+            <div class="bot-name">AuraBot AI</div>
+            <div class="bot-sub" id="botUserSub">Student Companion</div>
+          </div>
+        </div>
+        <button class="btn" type="button" style="padding:4px 9px" onclick="toggleBot(false)">✕</button>
+      </div>
+
+      <div class="bot-userbar">
+        <span>Active User: <strong id="drawerUsernameText" style="color:#6ee7b7">Student</strong></span>
+        <button class="btn" type="button" style="padding:3px 8px;font-size:11px" onclick="clearBotHistory()">Clear Chat</button>
+      </div>
+
+      <div class="bot-messages" id="botMessages"></div>
+
+      <div class="bot-input-row">
+        <input id="botInput" type="text" maxlength="500" placeholder="Write to AuraBot AI..." />
+        <button type="button" onclick="sendBotMessage()">Send</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const KEY_USER = "aura_session_username_v1";
+    const KEY_API = "aura_session_google_api_key_v1";
+    const KEY_CX = "aura_session_google_cx_v1";
+
+    let activeTab = "all";
+    let lastQuery = "";
+    let botMessages = [];
+
+    function getSaved(key) {
+      try { return sessionStorage.getItem(key) || localStorage.getItem(key) || ""; } catch (_) { return ""; }
+    }
+
+    function setSaved(key, val) {
+      try {
+        if (val) {
+          sessionStorage.setItem(key, val);
+          localStorage.setItem(key, val);
+        } else {
+          sessionStorage.removeItem(key);
+          localStorage.removeItem(key);
+        }
+      } catch (_) {}
+    }
+
+    function isSafeHttpUrl(url) {
+      try {
+        const u = new URL(url);
+        return u.protocol === "https:" || u.protocol === "http:";
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById("loginUsername").value.trim();
+      const apiKey = document.getElementById("loginApiKey").value.trim();
+      const cx = document.getElementById("loginCx").value.trim();
+      const errEl = document.getElementById("loginError");
+
+      if (!username || !apiKey) {
+        errEl.textContent = "Please enter both a username and your Google API key.";
+        return;
+      }
+
+      errEl.textContent = "";
+      setSaved(KEY_USER, username);
+      setSaved(KEY_API, apiKey);
+      setSaved(KEY_CX, cx);
+      unlockApp();
+    }
+
+    function unlockApp() {
+      const user = getSaved(KEY_USER);
+      const apiKey = getSaved(KEY_API);
+      if (!user || !apiKey) return;
+
+      document.getElementById("loginGate").classList.add("hidden");
+      document.getElementById("appShell").classList.add("unlocked");
+      syncUserLabels(user);
+      botMessages = loadBotHistory(user);
+      renderBotMessages();
+    }
+
+    function logoutToGate() {
+      document.getElementById("loginUsername").value = getSaved(KEY_USER);
+      document.getElementById("loginApiKey").value = getSaved(KEY_API);
+      document.getElementById("loginCx").value = getSaved(KEY_CX);
+      document.getElementById("appShell").classList.remove("unlocked");
+      document.getElementById("loginGate").classList.remove("hidden");
+    }
+
+    function syncUserLabels(user) {
+      document.getElementById("topbarUserBadge").textContent = `User: ${user}`;
+      document.getElementById("drawerUsernameText").textContent = user;
+      document.getElementById("botUserSub").textContent = `Counselling & Guide for ${user}`;
+      document.getElementById("fabUserLabel").textContent = `AuraBot · ${user}`;
+    }
+
+    function toggleConfig() {
+      const bar = document.getElementById("configBar");
+      bar.classList.toggle("open");
+      document.getElementById("cfgUsernameInput").value = getSaved(KEY_USER);
+      document.getElementById("cfgApiKeyInput").value = getSaved(KEY_API);
+      document.getElementById("cfgCxInput").value = getSaved(KEY_CX);
+    }
+
+    function saveConfigFromBar() {
+      const user = document.getElementById("cfgUsernameInput").value.trim();
+      const apiKey = document.getElementById("cfgApiKeyInput").value.trim();
+      const cx = document.getElementById("cfgCxInput").value.trim();
+      const status = document.getElementById("cfgStatus");
+
+      if (!user || !apiKey) {
+        status.textContent = "Username and Google API Key are required.";
+        return;
+      }
+
+      setSaved(KEY_USER, user);
+      setSaved(KEY_API, apiKey);
+      setSaved(KEY_CX, cx);
+      syncUserLabels(user);
+      botMessages = loadBotHistory(user);
+      renderBotMessages();
+      status.textContent = "Updated!";
+    }
+
+    function goHome() {
+      document.body.classList.remove("searched");
+      document.getElementById("queryInput").value = "";
+    }
+
+    function quickSearch(term) {
+      document.getElementById("queryInput").value = term;
+      runSearch("all");
+    }
+
+    function runImagesQuery(term) {
+      document.getElementById("queryInput").value = term;
+      runSearch("images");
+    }
+
+    function searchImagesOnly() {
+      runSearch("images");
+    }
+
+    document.getElementById("queryInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runSearch("all");
+    });
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".tab").forEach((el) => {
+        el.classList.toggle("active", el.dataset.tab === tab);
+      });
+
+      const botVisible = document.getElementById("auraBotTopCard").classList.contains("visible");
+      document.getElementById("auraBotTopCard").style.display =
+        (tab === "all" || tab === "aurabot") && botVisible ? "block" : "none";
+      document.getElementById("imagesSection").style.display =
+        (tab === "all" || tab === "images") ? "block" : "none";
+      document.getElementById("webSection").style.display =
+        (tab === "all" || tab === "web") ? "block" : "none";
+      document.getElementById("videosSection").style.display =
+        (tab === "all" || tab === "videos") ? "block" : "none";
+    }
+
+    /* =========================================================
+       GOOGLE API CALLS (GEMINI + CUSTOM SEARCH WEB & IMAGES)
+       ========================================================= */
+    async function callGemini(promptText, systemText) {
+      const apiKey = getSaved(KEY_API);
+      if (!apiKey) return "";
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const body = {
+        contents: [{ role: "user", parts: [{ text: promptText }] }]
+      };
+      if (systemText) {
+        body.systemInstruction = { parts: [{ text: systemText }] };
+      }
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) return "";
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+    }
+
+    async function fetchGoogleCseItems(query, isImageSearch) {
+      const apiKey = getSaved(KEY_API);
+      const cx = getSaved(KEY_CX);
+      if (!apiKey || !cx) return [];
+
+      const url = new URL("https://www.googleapis.com/customsearch/v1");
+      url.searchParams.set("key", apiKey);
+      url.searchParams.set("cx", cx);
+      url.searchParams.set("q", query);
+      if (isImageSearch) {
+        url.searchParams.set("searchType", "image");
+      }
+
+      const res = await fetch(url.toString());
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data.items) ? data.items : [];
+    }
+
+    async function fetchCommonsFallbackImages(query) {
+      const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&format=json&origin=*`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const pages = data.query?.pages ? Object.values(data.query.pages) : [];
+      return pages
+        .map((p) => ({
+          title: (p.title || "Image").replace(/^File:/i, ""),
+          imgUrl: p.imageinfo?.[0]?.url || "",
+          contextUrl: p.imageinfo?.[0]?.descriptionurl || p.imageinfo?.[0]?.url || ""
+        }))
+        .filter((x) => isSafeHttpUrl(x.imgUrl) && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(x.imgUrl));
+    }
+
+    async function fetchWikiFallbackWeb(query) {
+      const url = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=5&namespace=0&format=json&origin=*`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (data[1] || []).map((t, i) => ({
+        title: t,
+        link: (data[3] || [])[i] || "",
+        snippet: (data[2] || [])[i] || ""
+      })).filter((item) => isSafeHttpUrl(item.link));
+    }
+
+    async function fetchYouTubeVideos(query) {
+      const apiKey = getSaved(KEY_API);
+      if (!apiKey) return [];
+      const url = new URL("https://www.googleapis.com/youtube/v3/search");
+      url.searchParams.set("part", "snippet");
+      url.searchParams.set("type", "video");
+      url.searchParams.set("maxResults", "4");
+      url.searchParams.set("q", query);
+      url.searchParams.set("key", apiKey);
+
+      const res = await fetch(url.toString());
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (data.items || [])
+        .filter((item) => item.id?.videoId && /^[a-zA-Z0-9_-]{6,20}$/.test(item.id.videoId))
+        .map((item) => ({
+          videoId: item.id.videoId,
+          title: item.snippet?.title || "YouTube Video",
+          channel: item.snippet?.channelTitle || "",
+          description: item.snippet?.description || "",
+          thumb: item.snippet?.thumbnails?.medium?.url || ""
+        }));
+    }
+
+    /* =========================================================
+       RENDERERS (AURABOT TOP INSIGHT, IMAGES, WEB, YOUTUBE)
+       ========================================================= */
+    async function generateTopBotInsight(query) {
+      const user = getSaved(KEY_USER) || "Student";
+      const card = document.getElementById("auraBotTopCard");
+      const replyEl = document.getElementById("auraBotTopReply");
+      const badgeEl = document.getElementById("auraBotModeBadge");
+
+      card.classList.add("visible");
+      replyEl.textContent = `AuraBot AI is preparing a response for ${user}...`;
+
+      const aiText = await callGemini(
+        `The user "${user}" searched for: "${query}". Give a clear, warm, helpful top-of-page search summary (3-4 sentences) and an encouraging prompt to explore further.`,
+        `You are AuraBot AI, a warm, supportive student counselling and search companion for ${user}.`
+      );
+
+      if (aiText) {
+        badgeEl.textContent = `AuraBot AI · ${user}`;
+        replyEl.textContent = aiText;
+      } else {
+        badgeEl.textContent = `AuraBot AI (Check Google API Key)`;
+        replyEl.textContent = `Hi ${user}, we couldn't reach the Gemini API for "${query}" right now. Double-check your Google API key in API Settings or open AuraBot AI chat to keep talking.`;
+      }
+    }
+
+    function renderImages(images) {
+      const strip = document.getElementById("imageStrip");
+      strip.innerHTML = "";
+
+      if (!images || images.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "result-snippet";
+        empty.textContent = "No image results found for this query.";
+        strip.appendChild(empty);
+        return;
+      }
+
+      for (const imgItem of images.slice(0, 8)) {
+        if (!isSafeHttpUrl(imgItem.imgUrl)) continue;
+        const card = document.createElement("div");
+        card.className = "image-card";
+
+        const a = document.createElement("a");
+        a.href = isSafeHttpUrl(imgItem.contextUrl) ? imgItem.contextUrl : imgItem.imgUrl;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+
+        const img = document.createElement("img");
+        img.src = imgItem.imgUrl;
+        img.alt = imgItem.title || "Search image";
+        img.loading = "lazy";
+
+        const cap = document.createElement("div");
+        cap.className = "image-caption";
+        cap.textContent = imgItem.title || "Image";
+
+        a.appendChild(img);
+        a.appendChild(cap);
+        card.appendChild(a);
+        strip.appendChild(card);
+      }
+    }
+
+    function renderWebResults(items) {
+      const container = document.getElementById("webSection");
+      container.innerHTML = "";
+
+      const heading = document.createElement("div");
+      heading.className = "section-heading";
+      heading.textContent = "Web Results";
+      container.appendChild(heading);
+
+      if (!items || items.length === 0) {
+        const p = document.createElement("div");
+        p.className = "result-snippet";
+        p.textContent = "Add a Google Search Engine ID (cx) at login or in API Settings to pull Custom Search web links.";
+        container.appendChild(p);
+        return;
+      }
+
+      for (const item of items) {
+        if (!isSafeHttpUrl(item.link)) continue;
+        const div = document.createElement("div");
+        div.className = "result-item";
+
+        const urlDiv = document.createElement("div");
+        urlDiv.className = "result-url";
+        urlDiv.textContent = item.displayLink || item.link;
+
+        const a = document.createElement("a");
+        a.className = "result-title";
+        a.href = item.link;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = item.title || item.link;
+
+        const snip = document.createElement("div");
+        snip.className = "result-snippet";
+        snip.textContent = item.snippet || "";
+
+        const botBtn = document.createElement("button");
+        botBtn.type = "button";
+        botBtn.className = "btn-mini";
+        botBtn.textContent = "Ask AuraBot AI";
+        botBtn.onclick = () => askAuraBotWithContext(item.title || lastQuery);
+
+        div.appendChild(urlDiv);
+        div.appendChild(a);
+        div.appendChild(snip);
+        div.appendChild(botBtn);
+        container.appendChild(div);
+      }
+    }
+
+    function renderVideos(videos, query) {
+      const container = document.getElementById("videosSection");
+      container.innerHTML = "";
+
+      const heading = document.createElement("div");
+      heading.className = "section-heading";
+      heading.textContent = "YouTube Videos";
+      container.appendChild(heading);
+
+      if (!videos || videos.length === 0) {
+        const div = document.createElement("div");
+        div.className = "result-item";
+        const a = document.createElement("a");
+        a.className = "result-title";
+        a.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = `Search "${query}" on YouTube →`;
+        div.appendChild(a);
+        container.appendChild(div);
+        return;
+      }
+
+      for (const v of videos) {
+        const card = document.createElement("div");
+        card.className = "video-card";
+
+        if (v.thumb && isSafeHttpUrl(v.thumb)) {
+          const img = document.createElement("img");
+          img.className = "video-thumb";
+          img.src = v.thumb;
+          img.alt = v.title;
+          card.appendChild(img);
+        }
+
+        const info = document.createElement("div");
+        const titleLink = document.createElement("a");
+        titleLink.className = "video-title";
+        titleLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.videoId)}`;
+        titleLink.target = "_blank";
+        titleLink.rel = "noopener noreferrer";
+        titleLink.textContent = v.title;
+
+        const meta = document.createElement("div");
+        meta.className = "video-meta";
+        meta.textContent = `YouTube · ${v.channel}`;
+
+        const desc = document.createElement("div");
+        desc.className = "video-desc";
+        desc.textContent = v.description;
+
+        info.appendChild(titleLink);
+        info.appendChild(meta);
+        info.appendChild(desc);
+        card.appendChild(info);
+        container.appendChild(card);
+      }
+    }
+
+    async function runSearch(targetTab = "all") {
+      const query = document.getElementById("queryInput").value.trim();
+      if (!query) return;
+
+      lastQuery = query;
+      document.body.classList.add("searched");
+      const statusEl = document.getElementById("statusText");
+      statusEl.textContent = "Searching...";
+      const t0 = performance.now();
+
+      const [cseWeb, cseImgs, videos] = await Promise.all([
+        fetchGoogleCseItems(query, false).catch(() => []),
+        fetchGoogleCseItems(query, true).catch(() => []),
+        fetchYouTubeVideos(query).catch(() => [])
+      ]);
+
+      const formattedImgs = cseImgs.length > 0
+        ? cseImgs.map((it) => ({
+            title: it.title || query,
+            imgUrl: it.link,
+            contextUrl: it.image?.contextLink || it.link
+          }))
+        : await fetchCommonsFallbackImages(query).catch(() => []);
+
+      const formattedWeb = cseWeb.length > 0
+        ? cseWeb
+        : await fetchWikiFallbackWeb(query).catch(() => []);
+
+      await generateTopBotInsight(query);
+      renderImages(formattedImgs);
+      renderWebResults(formattedWeb);
+      renderVideos(videos, query);
+
+      switchTab(targetTab);
+      const elapsed = ((performance.now() - t0) / 1000).toFixed(3);
+      statusEl.textContent = `Results for "${query}" (${elapsed}s)`;
+    }
+
+    function refreshTopBotInsight() {
+      if (lastQuery) generateTopBotInsight(lastQuery);
+    }
+
+    function continueQueryInDrawer() {
+      toggleBot(true);
+      if (lastQuery) {
+        document.getElementById("botInput").value = lastQuery;
+        sendBotMessage();
+      }
+    }
+
+    function askBotDirectlyFromBar() {
+      const q = document.getElementById("queryInput").value.trim();
+      toggleBot(true);
+      if (q) {
+        document.getElementById("botInput").value = q;
+        sendBotMessage();
+      }
+    }
+
+    function askAuraBotWithContext(topic) {
+      toggleBot(true);
+      document.getElementById("botInput").value = `Can we talk about "${topic}"?`;
+      sendBotMessage();
+    }
+
+    /* =========================================================
+       AURABOT AI CHAT DRAWER (USERNAME-KEYED HISTORY)
+       ========================================================= */
+    function historyKeyFor(user) {
+      return "aurabot_chat_" + user.toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+    }
+
+    function loadBotHistory(user) {
+      try {
+        const raw = localStorage.getItem(historyKeyFor(user));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (_) {}
+      return [
+        {
+          role: "bot",
+          text: `Hi ${user}! I'm AuraBot AI. How are you feeling today, and what would you like to explore or talk through?`
+        }
+      ];
+    }
+
+    function saveBotHistory(user, messages) {
+      try {
+        localStorage.setItem(historyKeyFor(user), JSON.stringify(messages.slice(-40)));
+      } catch (_) {}
+    }
+
+    function renderBotMessages() {
+      const container = document.getElementById("botMessages");
+      container.innerHTML = "";
+      for (const m of botMessages) {
+        const div = document.createElement("div");
+        div.className = "msg " + (m.role === "user" ? "user" : "bot");
+        div.textContent = m.text;
+        container.appendChild(div);
+      }
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function toggleBot(force) {
+      const drawer = document.getElementById("auraBotDrawer");
+      const open = typeof force === "boolean" ? force : !drawer.classList.contains("open");
+      drawer.classList.toggle("open", open);
+      if (open) {
+        renderBotMessages();
+        document.getElementById("botInput").focus();
+      }
+    }
+
+    function clearBotHistory() {
+      const user = getSaved(KEY_USER) || "Student";
+      try { localStorage.removeItem(historyKeyFor(user)); } catch (_) {}
+      botMessages = loadBotHistory(user);
+      renderBotMessages();
+    }
+
+    document.getElementById("botInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendBotMessage();
+    });
+
+    async function sendBotMessage() {
+      const input = document.getElementById("botInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const user = getSaved(KEY_USER) || "Student";
+      botMessages.push({ role: "user", text });
+      input.value = "";
+      renderBotMessages();
+
+      const idx = botMessages.push({ role: "bot", text: "AuraBot is thinking..." }) - 1;
+      renderBotMessages();
+
+      const reply = await callGemini(
+        text,
+        `You are AuraBot AI, a warm, empathetic, and encouraging student counselling companion. Address the user as ${user} naturally and keep replies supportive and concise.`
+      );
+
+      botMessages[idx] = {
+        role: "bot",
+        text: reply || `I'm here with you, ${user}. Please check your Google API key in API Settings if you need live AI replies.`
+      };
+      saveBotHistory(user, botMessages);
+      renderBotMessages();
+    }
+
+    // Pre-fill login fields if previously entered and unlock automatically if present
+    document.getElementById("loginUsername").value = getSaved(KEY_USER);
+    document.getElementById("loginApiKey").value = getSaved(KEY_API);
+    document.getElementById("loginCx").value = getSaved(KEY_CX);
+    unlockApp();
+  </script>
+</body>
+</html>
